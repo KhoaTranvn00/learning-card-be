@@ -1,0 +1,292 @@
+openapi: 3.0.3
+info:
+  title: Learning Card API
+  version: 1.0.0
+  description: API for managing cards (create, read, update, delete)
+servers:
+  - url: http://localhost:8081/api
+    description: Local server
+tags:
+  - name: Cards
+    description: Card operations
+
+paths:
+  /cards:
+    post:
+      tags:
+        - Cards
+      summary: Create a card
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CardRequest'
+      responses:
+        '201':
+          description: Card created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardResponse'
+        '400':
+          description: Bad request (validation error)
+
+    get:
+      tags:
+        - Cards
+      summary: Get all cards (supports filtering, operations, sorting and pagination)
+      parameters:
+        - name: word
+          in: query
+          description: Filter by word (case-insensitive, partial match)
+          schema:
+            type: string
+        - name: category
+          in: query
+          description: Filter by exact category
+          schema:
+            type: string
+        - name: level
+          in: query
+          description: Numeric value for level to compare
+          schema:
+            type: integer
+            format: int32
+        - name: levelOp
+          in: query
+          description: Comparison operator for level. Allowed values eq, gt, gte, lt, lte. Defaults to eq when omitted.
+          schema:
+            type: string
+            enum: [eq, gt, gte, lt, lte]
+        - name: status
+          in: query
+          description: Numeric value for status to compare
+          schema:
+            type: integer
+            format: int32
+        - name: statusOp
+          in: query
+          description: Comparison operator for status. Allowed values eq, gt, gte, lt, lte. Defaults to eq when omitted.
+          schema:
+            type: string
+            enum: [eq, gt, gte, lt, lte]
+        - name: page
+          in: query
+          description: Page index (0-based)
+          schema:
+            type: integer
+            format: int32
+            default: 0
+        - name: size
+          in: query
+          description: Page size
+          schema:
+            type: integer
+            format: int32
+            default: 20
+        - name: sort
+          in: query
+          description: Sort criteria in the format property,(asc|desc). Can be repeated.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Paged list of cards
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardPage'
+
+  /cards/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Card ID
+        schema:
+          type: integer
+          format: int64
+
+    get:
+      tags:
+        - Cards
+      summary: Get a card by id
+      responses:
+        '200':
+          description: Card found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardResponse'
+        '404':
+          description: Card not found
+
+    put:
+      tags:
+        - Cards
+      summary: Update a card
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CardRequest'
+      responses:
+        '200':
+          description: Updated card
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardResponse'
+        '400':
+          description: Bad request
+        '404':
+          description: Card not found
+
+    delete:
+      tags:
+        - Cards
+      summary: Delete a card
+      responses:
+        '204':
+          description: Card deleted (no content)
+        '404':
+          description: Card not found
+
+components:
+  schemas:
+    CardRequest:
+      type: object
+      required:
+        - word
+        - meaning
+        - level
+        - status
+      properties:
+        word:
+          type: string
+          example: "should have"
+        meaning:
+          type: string
+          example: "lẽ ra nên"
+        example:
+          type: string
+          example: "You should have told me earlier"
+        category:
+          type: string
+          example: "modal verb"
+        level:
+          type: integer
+          format: int32
+          description: "1 = EASY, 2 = MEDIUM, 3 = HARD"
+          example: 2
+        status:
+          type: integer
+          format: int32
+          description: "0 = NEW, 1 = LEARNING, 2 = MASTERED"
+          example: 0
+      example: # 👈 THIS is what Postman uses
+        word: "should have"
+        meaning: "lẽ ra nên"
+        example: "You should have told me earlier"
+        category: "modal verb"
+        level: 2
+        status: 0
+
+    CardResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        word:
+          type: string
+          example: "should have"
+        meaning:
+          type: string
+          example: "lẽ ra nên"
+        example:
+          type: string
+          example: "You should have told me earlier"
+        category:
+          type: string
+          example: "modal verb"
+        level:
+          type: integer
+          format: int32
+          description: "1 = EASY, 2 = MEDIUM, 3 = HARD"
+          example: 2
+        status:
+          type: integer
+          format: int32
+          description: "0 = NEW, 1 = LEARNING, 2 = MASTERED"
+          example: 0
+        createdAt:
+          type: string
+          format: date-time
+          example: "2026-01-29T10:15:30"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2026-01-29T11:20:45"
+
+    CardPage:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/CardResponse'
+        pageable:
+          type: object
+          properties:
+            pageNumber:
+              type: integer
+              example: 0
+            pageSize:
+              type: integer
+              example: 20
+            sort:
+              type: object
+              properties:
+                sorted:
+                  type: boolean
+                  example: true
+                unsorted:
+                  type: boolean
+                  example: false
+        totalElements:
+          type: integer
+          example: 123
+        totalPages:
+          type: integer
+          example: 7
+        number:
+          type: integer
+          example: 0
+        size:
+          type: integer
+          example: 20
+      example:
+        content:
+          - id: 1
+            word: "should have"
+            meaning: "lẽ ra nên"
+            example: "You should have told me earlier"
+            category: "modal verb"
+            level: 2
+            status: 0
+            createdAt: "2026-01-29T10:15:30"
+            updatedAt: "2026-01-29T11:20:45"
+        pageable:
+          pageNumber: 0
+          pageSize: 20
+          sort:
+            sorted: true
+            unsorted: false
+        totalElements: 123
+        totalPages: 7
+        number: 0
+        size: 20
